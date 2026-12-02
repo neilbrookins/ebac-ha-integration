@@ -31,9 +31,13 @@ from homeassistant.components.tts import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import CONF_SPEAK_WITH, DOMAIN
+
+# (nothing is updated by polling: any number at once)
+PARALLEL_UPDATES = 0
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -102,16 +106,35 @@ async def async_setup_entry(
     async_add_entities([EbacVoice(hass, entry)])
 
 
-class EbacVoice(TextToSpeechEntity):
-    """Another voice, with EBaC's words said another way."""
+def device_info(entry: Any) -> DeviceInfo:
+    """EBaC, as a service (Settings > Devices & services > EBaC): what
+    EBaC voice belongs to, and where its version shows."""
+    data = getattr(entry, "runtime_data", None)
+    info = getattr(data, "info", None) or {}
+    return DeviceInfo(
+        identifiers={(DOMAIN, entry.entry_id)},
+        name="EBaC",
+        manufacturer="Neil G. Brookins",
+        model="Electronic Bible and Concordance",
+        sw_version=info.get("release"),
+        entry_type=DeviceEntryType.SERVICE,
+    )
 
-    _attr_has_entity_name = False
-    _attr_name = "EBaC voice"
-    _attr_icon = "mdi:book-open-variant"
+
+class EbacVoice(TextToSpeechEntity):
+    """Another voice, with EBaC's words said another way. Its name, "voice"
+    after its device's ("EBaC voice"), and its icon are in strings.json and
+    icons.json. It stays available while EBaC can't be reached: it needs
+    only the voice it speaks with (and the words it last had), and a voice
+    assistant using it would otherwise go silent."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "voice"
 
     def __init__(self, hass: HomeAssistant, entry: Any) -> None:
         self._entry = entry
         self._attr_unique_id = f"{DOMAIN}_voice"
+        self._attr_device_info = device_info(entry)
         self.entity_id = ENTITY_ID
 
     def _engine(self) -> tuple[str | None, Any]:
@@ -162,7 +185,9 @@ class EbacVoice(TextToSpeechEntity):
         """The other voice's audio of the message, with the words in place."""
         instance = self._engine()[1]
         if instance is None:
-            raise HomeAssistantError("EBaC voice: the voice it speaks with isn't there")
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="no_voice"
+            )
         data = self.hass.data.get(DOMAIN)
         said = data.said if data is not None else []
         spoken = say_words(message, said)

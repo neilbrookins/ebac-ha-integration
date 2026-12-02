@@ -2,6 +2,10 @@
 
 Bible verses read aloud by Home Assistant's voice assistant, Assist, from [EBaC (Electronic Bible and Concordance)](https://github.com/neilbrookins/ebac). Say "John 3:16" and hear the verse; then "next verse".
 
+EBaC is a Bible reader and concordance, written by Neil G. Brookins since 1992: any passage by book, chapter and verse, and every verse with a word, in any of the translations you add (from GitHub and Project Gutenberg, in many languages). This integration brings it to Assist: reading, searching, and changing or adding translations, by voice.
+
+**Use cases:** reading a passage aloud while your hands are busy, in the kitchen or the workshop; looking up where a verse is ("search the Bible for jesus wept"); following a reading plan, a chapter a morning, on a speaker by the bed; reading with someone who can't see the screen well; or hearing a verse in another translation to compare.
+
 This integration needs the **EBaC app** ([github.com/neilbrookins/ebac-ha-app](https://github.com/neilbrookins/ebac-ha-app)), version 2.7.0 or later, which runs EBaC itself. (Or any web server running EBaC's `ebac-api`.)
 
 ## Installing
@@ -81,6 +85,34 @@ The three sources: **thiagobodruk/bible** on GitHub (names end in -TB), **scroll
 
 The same version of a translation already added isn't downloaded again: remove it first. Removing asks "Are you sure?" first. EBaC's own translations, such as the King James Version, can't be removed. If you remove the translation in use, Assist reads from the EBaC app's first translation instead, and says so.
 
+## Examples
+
+A chapter read aloud at a set time, on a voice speaker (its media player, `media_player.kitchen_speaker` here), with EBaC voice:
+
+```yaml
+automation:
+  - alias: "Morning reading"
+    triggers:
+      - trigger: time
+        at: "07:00:00"
+    actions:
+      - action: conversation.process
+        data:
+          text: "Psalm 23"
+          language: en
+        response_variable: reading
+      - action: tts.speak
+        target:
+          entity_id: tts.ebac_voice
+        data:
+          media_player_entity_id: media_player.kitchen_speaker
+          message: "{{ reading.response.speech.plain.speech }}"
+```
+
+Any sentence in [What to say](#what-to-say) works as `text`, such as "next chapter" for a chapter a day from where it left off. (`conversation.process` in an automation has no speaker or user, so it keeps a place of its own: "next chapter" goes on from the last chapter it read.)
+
+A button on a dashboard that reads the next verse, by the same action, or a voice command of your own (Settings > Automations > a **Sentence** trigger) that runs it.
+
 ## Options
 
 Under **Settings → Devices & services → EBaC → Configure**: the translation to read from (any added in the EBaC app), how many verses "read on" reads, where to add translations from and the language to add them in, the voice for "EBaC voice" (below), and the three checkboxes above.
@@ -103,6 +135,39 @@ At setup, the integration asks EBaC for the translation's books and the ways num
 The EBaC app answers on port 8080 of Home Assistant's internal network only, so nothing outside Home Assistant reaches it; it only reads. The design is in EBaC's [readme.architecture](https://github.com/neilbrookins/ebac/blob/main/readme.architecture), under "Voice".
 
 Sentences are in English for now.
+
+## How data updates
+
+Nothing is polled for verses: each sentence asks EBaC when it is said, and the answer is read at once. EBaC is asked for its translations, their books and the words said another way at setup, when the options change, and every five minutes to see that it still answers (and whether a translation removed or added in the app changes what is read). If it doesn't answer, Home Assistant's log says so once, and once again when it answers again; after 15 minutes, a repair says so too (below).
+
+## Known limitations
+
+- Sentences are in English only, for now: the books' English names, as each translation's data has them. A translation in another language is read in its own language, by a voice that speaks it (Settings > Voice assistants).
+- Assist doesn't keep listening after a question it asks itself ("Do you agree?"): say the wake word before "yes" (Home Assistant, as of October 2026).
+- One EBaC per Home Assistant: the integration can be set up once.
+- Each voice device keeps its own place; Assist used from the app or a browser, with no voice device, keeps one place per user.
+- A search is in EBaC's own syntax, said literally (above).
+
+## Supported versions
+
+The EBaC app 2.7.0 or later (adding and removing by voice need 2.10.4 or later); or any web server running EBaC's `ebac-api` and `ebac-admin` from the same version of EBaC. Home Assistant 2025.1 or later. The integration is tested daily against Home Assistant's current release and its beta.
+
+## Changing EBaC's address
+
+If the EBaC app moves (or `ebac-api` runs somewhere else), **Settings → Devices & services → EBaC → ⋮ → Reconfigure** asks for the new address and checks it, keeping the options and each device's place. With the app, Home Assistant normally follows its address by itself.
+
+## Troubleshooting
+
+- **"EBaC can't be reached"**: the EBaC app isn't started (**Settings → Apps → EBaC → Start**), or its address changed: see the log, and [Changing EBaC's address](#changing-ebacs-address).
+- **A sentence isn't understood**: say it as in [What to say](#what-to-say). Each book's name is as the translation names it in English: "which translation is this?" says which is in use.
+- **"The Westminster Leningrad Codex has no John"**: the translation in use doesn't have that book (the Hebrew Bible has no New Testament). Change the translation (if allowed).
+- **Adding a translation by voice says it isn't allowed**: check the three boxes under **Configure**, and the EBaC app's own options (above).
+- **EBaC voice says nothing**: choose a voice for it to speak with under **Configure**; it is unavailable until it has one.
+- **Reporting a problem**: download EBaC's diagnostics (**Settings → Devices & services → EBaC → ⋮ → Download diagnostics**) and attach them to an issue at [github.com/neilbrookins/ebac-ha-integration/issues](https://github.com/neilbrookins/ebac-ha-integration/issues). They hold EBaC's version, its translations and your options; where anyone was reading is left out.
+
+## Removing the integration
+
+**Settings → Devices & services → EBaC → ⋮ → Delete**. Its sentence file is removed with it, and any repair it made. Then remove it from Marketplace (or HACS) too, if you won't use it again. The EBaC app is separate: it stays until you uninstall it (below).
 
 ## If the EBaC app is removed
 

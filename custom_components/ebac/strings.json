@@ -35,6 +35,16 @@
           "allow_add": "Needs changing allowed. The EBaC app's \"Allow voice to add translations\" option must be on too.",
           "allow_remove": "Needs adding allowed. Risk: someone could delete a translation you paid for, such as the NIV (Assist asks \"Are you sure?\" first). The EBaC app's \"Allow voice to remove translations\" option must be on too."
         }
+      },
+      "reconfigure": {
+        "title": "EBaC's address",
+        "description": "The address of ebac-api, if the EBaC app moved (or ebac-api runs elsewhere). EBaC's options and each voice device's place are kept.",
+        "data": {
+          "url": "Address"
+        },
+        "data_description": {
+          "url": "Such as http://bda2b308-ebac:8080/cgi-bin/ebac (the EBaC app's)"
+        }
       }
     },
     "error": {
@@ -44,7 +54,8 @@
       "remove_needs_add": "Removing translations needs adding allowed too: check the box above it."
     },
     "abort": {
-      "already_configured": "EBaC is already set up."
+      "already_configured": "EBaC is already set up.",
+      "reconfigure_successful": "EBaC's address is changed."
     }
   },
   "options": {
@@ -104,6 +115,21 @@
           }
         }
       }
+    }
+  },
+  "entity": {
+    "tts": {
+      "voice": {
+        "name": "voice"
+      }
+    }
+  },
+  "exceptions": {
+    "not_ready": {
+      "message": "EBaC isn't ready: {error}"
+    },
+    "no_voice": {
+      "message": "EBaC voice: the voice it speaks with isn't there. Choose one in EBaC's options."
     }
   }
 }

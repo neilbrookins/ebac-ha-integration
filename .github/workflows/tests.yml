@@ -37,6 +37,13 @@ jobs:
             pip install pytest-homeassistant
           fi
           pip install -r <(python tools/test_requirements.py)
+          # (how much of the integration the tests run: the quality scale's
+          # Silver asks for over 95%)
+          pip install pytest-cov
           echo "### Home Assistant $(pip show homeassistant | sed -n 's/^Version: //p')" >> "$GITHUB_STEP_SUMMARY"
       - name: Tests
-        run: pytest -v --durations=10
+        run: |
+          pytest -v --durations=10 --cov=custom_components/ebac --cov-report=term-missing \
+            | tee pytest.log
+          test "${PIPESTATUS[0]}" -eq 0
+          echo "Test coverage: $(grep '^TOTAL' pytest.log | awk '{print $NF}')" >> "$GITHUB_STEP_SUMMARY"

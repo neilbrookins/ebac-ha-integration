@@ -3,7 +3,28 @@
 Each version's notes. A release on GitHub is made from its section here
 by running the Release workflow (Actions tab): see .github/workflows/release.yml.
 
-## 0.8.10
+## 0.9.0
+
+Toward Home Assistant's integration quality scale (Silver and Gold).
+
+### Added
+- **EBaC is a device** (a service) under **Settings → Devices &
+  services**, showing EBaC's version; EBaC voice belongs to it. Its name
+  stays "EBaC voice".
+- **Reconfigure**: **⋮ → Reconfigure** changes EBaC's address, checked
+  first, keeping the options and each device's place.
+- **Diagnostics**: **⋮ → Download diagnostics**, for a bug report:
+  EBaC's version, its translations and the options (not where anyone was
+  reading).
+- **Logged once** when EBaC stops answering, and once when it answers
+  again (the repair after 15 minutes is as before).
+- The README: use cases, an automation example, how data updates, known
+  limitations, supported versions, troubleshooting, and removing.
+
+### Changed
+- EBaC voice's name, icon and errors come from the integration's
+  translations, as Home Assistant's own integrations' do.
+
 
 ### Changed
 - **The warning when the chosen translation isn't in EBaC says what to

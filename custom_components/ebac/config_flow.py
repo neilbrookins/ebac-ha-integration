@@ -269,6 +269,33 @@ class EbacConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Another address for ebac-api, EBaC kept as it is set up (its
+        options, its places): checked first, as at setup."""
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        url = entry.data[CONF_URL]
+        if user_input is not None:
+            url = user_input[CONF_URL].strip().rstrip("/")
+            if (error := await self._check(url)) is None:
+                return self.async_update_reload_and_abort(
+                    entry, data_updates={CONF_URL: url}
+                )
+            errors["base"] = error
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_URL, default=url): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.URL)
+                    )
+                }
+            ),
+            errors=errors,
+        )
+
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:

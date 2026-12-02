@@ -20,6 +20,7 @@ See "Removing EBaC" in the EBaC app's documentation.
 
 from __future__ import annotations
 
+import logging
 import time
 from datetime import timedelta
 
@@ -28,6 +29,8 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
 
 UNREACHABLE_AFTER = 15 * 60  # seconds
 CHECK_EVERY = timedelta(minutes=5)
@@ -49,6 +52,8 @@ async def async_answered(hass: HomeAssistant) -> None:
     """EBaC answered: no repair (until it stops again)."""
     store, state = await _store(hass)
     if state:
+        # (once, when it answers again: see async_unanswered)
+        _LOGGER.info("EBaC answers again")
         state.clear()
         await store.async_save(state)
     ir.async_delete_issue(hass, DOMAIN, ISSUE_ID)
@@ -67,6 +72,9 @@ async def async_unanswered(hass: HomeAssistant, url: str) -> None:
     store, state = await _store(hass)
     now = time.time()
     if "since" not in state:
+        # (once, when it stops answering, not at every try: and once when
+        # it answers again, above)
+        _LOGGER.warning("EBaC can't be reached at %s", url)
         state["since"] = now
         state["told"] = False
         await store.async_save(state)

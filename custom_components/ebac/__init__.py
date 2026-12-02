@@ -91,6 +91,9 @@ class EbacData:
     # perhaps to be added again): EBaC's first is read from meanwhile, and
     # the regular check sets reading up again when it is back
     missing: str | None = None
+    # EBaC's release, commit and package (/info): the device's version, and
+    # diagnostics
+    info: dict[str, Any] = field(default_factory=dict)
 
 
 class Places:
@@ -105,6 +108,10 @@ class Places:
     async def async_load(self) -> None:
         """Read the places kept."""
         self._places = (await self._store.async_load()) or {}
+
+    def __len__(self) -> int:
+        """How many places are kept (diagnostics: not where they are)."""
+        return len(self._places)
 
     def get(self, key: str) -> dict | None:
         """The place of a device (or conversation, or user)."""
@@ -129,7 +136,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: EbacConfigEntry) -> bool
     try:
         await _async_set_up_reading(hass, entry)
     except EbacError as err:
-        raise ConfigEntryNotReady(str(err)) from err
+        raise ConfigEntryNotReady(
+            translation_domain=DOMAIN,
+            translation_key="not_ready",
+            translation_placeholders={"error": str(err)},
+        ) from err
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_options_changed))
@@ -186,6 +197,12 @@ async def _async_set_up_reading(hass: HomeAssistant, entry: EbacConfigEntry) -> 
         books = await api.books(translation)
         numbers = await api.numbers(translation)
         said = await api.said()
+        try:
+            info = await api.info()
+        except EbacError as err:
+            if isinstance(err, EbacUnreachable):
+                raise
+            info = {}
         # The sentences know the books of every translation installed, not
         # only of the one in use: so "John 3:16" said while reading the
         # Hebrew Bible (no New Testament) is understood, and answered that
@@ -228,6 +245,7 @@ async def _async_set_up_reading(hass: HomeAssistant, entry: EbacConfigEntry) -> 
         source=options.get(CONF_SOURCE) if options.get(CONF_SOURCE) in SOURCES else DEFAULT_SOURCE,
         said=said,
         missing=missing,
+        info=info,
     )
     hass.data[DOMAIN] = entry.runtime_data
 

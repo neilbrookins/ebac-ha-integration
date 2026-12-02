@@ -1,0 +1,9 @@
+{
+  "entity": {
+    "tts": {
+      "voice": {
+        "default": "mdi:book-open-variant"
+      }
+    }
+  }
+}

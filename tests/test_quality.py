@@ -74,6 +74,8 @@ async def test_reconfigure_cannot_connect(
     ebac.down = False
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_URL: URL})
     assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()  # (EBaC set up again)
+    assert entry.state is ConfigEntryState.LOADED
 
 
 # ---- the device, and EBaC voice's name and icon
